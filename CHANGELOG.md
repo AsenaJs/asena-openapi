@@ -1,5 +1,11 @@
 # @asenajs/asena-openapi
 
+## 3.3.0
+
+### Minor Changes
+
+- 7e9fcae: Add `@asenajs/asena-openapi/arch` architecture rules
+
 ## 3.2.1
 
 ### Patch Changes
