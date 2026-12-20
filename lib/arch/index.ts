@@ -86,8 +86,25 @@ export const hiddenOnlyOnControllers = (app: ArchProject): ArchRule =>
  * @param app - Loaded architecture project
  * @returns The rule
  */
-export const hiddenOnlyOnRouteHandlers = (app: ArchProject): ArchRule =>
-  app
+export const hiddenOnlyOnRouteHandlers = (app: ArchProject): ArchRule => {
+  let handlers: Map<ArchComponent, Set<string>> | undefined;
+
+  const handlesRoute = (component: ArchComponent, name: string): boolean => {
+    if (!handlers) {
+      handlers = new Map();
+
+      for (const route of app.routes().toArray()) {
+        const names = handlers.get(route.controller) ?? new Set<string>();
+
+        names.add(route.handler);
+        handlers.set(route.controller, names);
+      }
+    }
+
+    return handlers.get(component)?.has(name) ?? false;
+  };
+
+  return app
     .rule(
       'method-level @Hidden() is placed only on @Controller route handlers',
       app.methods().that('is marked @Hidden()', isHiddenMethod),
@@ -102,12 +119,7 @@ export const hiddenOnlyOnRouteHandlers = (app: ArchProject): ArchRule =>
           };
         }
 
-        if (
-          app
-            .routes()
-            .toArray()
-            .some((route) => route.controller === component && route.handler === name)
-        ) {
+        if (handlesRoute(component, name)) {
           return null;
         }
 
@@ -120,6 +132,7 @@ export const hiddenOnlyOnRouteHandlers = (app: ArchProject): ArchRule =>
     )
     .because('@Hidden() only removes @Controller routes from the OpenAPI document')
     .allowEmpty();
+};
 
 /**
  * Checks that every `POST`, `PUT` and `PATCH` route published in the OpenAPI document declares its
